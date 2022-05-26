@@ -42,7 +42,7 @@ public class ChatDatabaseHelper extends SQLiteOpenHelper {
 
     public boolean insertData(MessagesData data)
     {
-        boolean result=false;
+        long result;
         try
         {
             SQLiteDatabase DB = this.getWritableDatabase();
