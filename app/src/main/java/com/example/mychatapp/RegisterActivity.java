@@ -1,51 +1,143 @@
 package com.example.mychatapp;
 
+import android.os.AsyncTask;
 import android.os.Bundle;
-
-import com.google.android.material.snackbar.Snackbar;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.util.Log;
 import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
 
-import androidx.navigation.NavController;
-import androidx.navigation.Navigation;
-import androidx.navigation.ui.AppBarConfiguration;
-import androidx.navigation.ui.NavigationUI;
+import org.jivesoftware.smack.AbstractXMPPConnection;
+import org.jivesoftware.smack.ConnectionConfiguration;
+import org.jivesoftware.smack.SmackException;
+import org.jivesoftware.smack.XMPPException;
+import org.jivesoftware.smack.tcp.XMPPTCPConnection;
+import org.jivesoftware.smack.tcp.XMPPTCPConnectionConfiguration;
+import org.jivesoftware.smackx.iqregister.AccountManager;
+import org.jxmpp.jid.DomainBareJid;
+import org.jxmpp.jid.impl.JidCreate;
+import org.jxmpp.jid.parts.Localpart;
+import org.jxmpp.stringprep.XmppStringprepException;
 
-import com.example.mychatapp.databinding.ActivityRegisterBinding;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
+
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.SSLSession;
+
+import Classes.User;
 
 public class RegisterActivity extends AppCompatActivity {
 
-    private AppBarConfiguration appBarConfiguration;
-    private ActivityRegisterBinding binding;
+    EditText etFirstName, etLastName, etPhone, etPwd;
+    Button btnSave;
+    User user;
+    static UserDatabaseHelper dbInstance;
+    private AbstractXMPPConnection mConnection;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        binding = ActivityRegisterBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-
-        setSupportActionBar(binding.toolbar);
-
-        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_register);
-        appBarConfiguration = new AppBarConfiguration.Builder(navController.getGraph()).build();
-        NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
-
-        binding.fab.setOnClickListener(new View.OnClickListener() {
+        setContentView(R.layout.activity_register);
+        setReferences();
+        btnSave.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                Snackbar.make(view, "Replace with your own action", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null).show();
+                UserCreation obj = new UserCreation();
+                obj.execute();
             }
         });
     }
 
-    @Override
-    public boolean onSupportNavigateUp() {
-        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment_content_register);
-        return NavigationUI.navigateUp(navController, appBarConfiguration)
-                || super.onSupportNavigateUp();
+    private void setReferences() {
+        etFirstName = (EditText) findViewById(R.id.etFirstName);
+        etLastName = (EditText) findViewById(R.id.etLastName);
+        etPhone = (EditText) findViewById(R.id.etPhone);
+        etPwd = (EditText) findViewById(R.id.etPwd);
+        btnSave = (Button) findViewById(R.id.btnSave);
+        dbInstance = new UserDatabaseHelper(this);
+    }
+
+    public void SaveData() {
+
+        user = new User();
+        user.setFirstName(etFirstName.getText().toString());
+        user.setLastName(etLastName.getText().toString());
+        user.setPhone(etPhone.getText().toString());
+        user.setPassword(etPwd.getText().toString());
+
+        try {
+
+            AccountManager accountManager = AccountManager.getInstance(mConnection);
+            accountManager.sensitiveOperationOverInsecureConnection(true);
+            accountManager.createAccount(Localpart.from(user.getPhone()), user.getPassword());   // Skipping optional fields like email, first name, last name, etc..
+            mConnection.disconnect();
+
+
+        } catch (SmackException | IOException | XMPPException | InterruptedException e) {
+            Log.e("TAG", e.getMessage());
+            mConnection.disconnect();
+        }
+
+        boolean result = dbInstance.insertData(user);
+        if (result) {
+            Toast.makeText(this, "saved", Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "not saved", Toast.LENGTH_LONG).show();
+        }
+
+    }
+
+    private class UserCreation extends AsyncTask<String, String, String> {
+
+        @Override
+        protected String doInBackground(String... params) {
+            try {
+                InetAddress addr = null;
+                try {
+                    addr = InetAddress.getByName("192.168.1.11");
+                } catch (UnknownHostException e) {
+                    e.printStackTrace();
+                }
+                HostnameVerifier verifier = new HostnameVerifier() {
+                    @Override
+                    public boolean verify(String hostname, SSLSession session) {
+                        return false;
+                    }
+                };
+                DomainBareJid serviceName = null;
+                try {
+                    serviceName = JidCreate.domainBareFrom("host.docker.internal");
+                } catch (XmppStringprepException e) {
+                    e.printStackTrace();
+                }
+                XMPPTCPConnectionConfiguration config = XMPPTCPConnectionConfiguration.builder()
+                        .setPort(5222)
+                        .setSecurityMode(ConnectionConfiguration.SecurityMode.disabled)
+                        .setXmppDomain(serviceName)
+                        .setHostnameVerifier(verifier)
+                        .setHostAddress(addr)
+                        .setDebuggerEnabled(true)
+                        .build();
+
+                mConnection = new XMPPTCPConnection(config);
+                mConnection.connect();
+                if (mConnection.isConnected()) {
+                    Log.w("app", "conn done");
+                    SaveData();
+                }
+                mConnection.disconnect();
+            } catch (Exception e) {
+                Log.w("app", e.toString());
+            }
+
+            return "";
+        }
     }
 }
+

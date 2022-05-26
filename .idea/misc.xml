@@ -3,8 +3,20 @@
   <component name="DesignSurface">
     <option name="filePathToZoomLevelMap">
       <map>
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/activity_chat.xml" value="0.19701086956521738" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/activity_chat2.xml" value="0.1" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/activity_contacts.xml" value="0.225" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/activity_login.xml" value="0.2" />
         <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/activity_main.xml" value="0.1" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/activity_register.xml" value="0.1" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/activity_select_contact.xml" value="0.6617238183503243" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/content_contacts.xml" value="0.225" />
         <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/content_main.xml" value="0.12107396149949341" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/message_layout.xml" value="0.24895833333333334" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/layout/rv_layout.xml" value="0.1" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/menu/bottom_menu.xml" value="0.24895833333333334" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/menu/bottom_navbar.xml" value="0.25" />
+        <entry key="..\:/Users/drash/AndroidStudioProjects/MyChatApp/app/src/main/res/menu/menu_main.xml" value="0.25" />
       </map>
     </option>
   </component>
