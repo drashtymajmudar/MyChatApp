@@ -37,9 +37,7 @@ public class RegisterActivity extends AppCompatActivity {
     EditText etFirstName, etLastName, etPhone, etPwd;
     Button btnSave;
     User user;
-    static UserDatabaseHelper dbInstance;
     private AbstractXMPPConnection mConnection;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -48,59 +46,55 @@ public class RegisterActivity extends AppCompatActivity {
         btnSave.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
+                setUser();
                 UserCreation obj = new UserCreation();
                 obj.execute();
             }
         });
     }
-
-    private void setReferences() {
-        etFirstName = (EditText) findViewById(R.id.etFirstName);
-        etLastName = (EditText) findViewById(R.id.etLastName);
-        etPhone = (EditText) findViewById(R.id.etPhone);
-        etPwd = (EditText) findViewById(R.id.etPwd);
-        btnSave = (Button) findViewById(R.id.btnSave);
-        dbInstance = new UserDatabaseHelper(this);
-    }
-
-    public void SaveData() {
-
+    private void setUser() {
         user = new User();
         user.setFirstName(etFirstName.getText().toString());
         user.setLastName(etLastName.getText().toString());
         user.setPhone(etPhone.getText().toString());
         user.setPassword(etPwd.getText().toString());
 
+    }
+    private void setReferences() {
+        etFirstName = (EditText) findViewById(R.id.etFirstName);
+        etLastName = (EditText) findViewById(R.id.etLastName);
+        etPhone = (EditText) findViewById(R.id.etPhone);
+        etPwd = (EditText) findViewById(R.id.etPwd);
+        btnSave = (Button) findViewById(R.id.btnSave);
+    }
+    public void SaveData() {
+
+
         try {
+           /* boolean result = dbInstance.insertData(user);
+            if (result) {
+                Toast.makeText(this, "saved", Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(this, "user not saved", Toast.LENGTH_LONG).show();
+            }*/
 
-            AccountManager accountManager = AccountManager.getInstance(mConnection);
-            accountManager.sensitiveOperationOverInsecureConnection(true);
-            accountManager.createAccount(Localpart.from(user.getPhone()), user.getPassword());   // Skipping optional fields like email, first name, last name, etc..
-            mConnection.disconnect();
-
-
-        } catch (SmackException | IOException | XMPPException | InterruptedException e) {
+        } catch (Exception e) {
             Log.e("TAG", e.getMessage());
-            mConnection.disconnect();
+
         }
 
-        boolean result = dbInstance.insertData(user);
-        if (result) {
-            Toast.makeText(this, "saved", Toast.LENGTH_LONG).show();
-        } else {
-            Toast.makeText(this, "not saved", Toast.LENGTH_LONG).show();
-        }
 
     }
-
     private class UserCreation extends AsyncTask<String, String, String> {
+
+        boolean taskResult = false;
 
         @Override
         protected String doInBackground(String... params) {
             try {
                 InetAddress addr = null;
                 try {
-                    addr = InetAddress.getByName("192.168.1.11");
+                    addr = InetAddress.getByName(getString(R.string.ipAddress));
                 } catch (UnknownHostException e) {
                     e.printStackTrace();
                 }
@@ -128,8 +122,12 @@ public class RegisterActivity extends AppCompatActivity {
                 mConnection = new XMPPTCPConnection(config);
                 mConnection.connect();
                 if (mConnection.isConnected()) {
-                    Log.w("app", "conn done");
-                    SaveData();
+                    Log.w("app", "connection done");
+                    taskResult = true;
+
+                    AccountManager accountManager = AccountManager.getInstance(mConnection);
+                    accountManager.sensitiveOperationOverInsecureConnection(true);
+                    accountManager.createAccount(Localpart.from(user.getPhone()), user.getPassword());
                 }
                 mConnection.disconnect();
             } catch (Exception e) {
@@ -137,6 +135,16 @@ public class RegisterActivity extends AppCompatActivity {
             }
 
             return "";
+        }
+
+        @Override
+        protected void onPostExecute(String str) {
+
+            if (taskResult) {
+                SaveData();
+                Toast.makeText(getApplicationContext(), "User registered", Toast.LENGTH_LONG).show();
+            }
+
         }
     }
 }

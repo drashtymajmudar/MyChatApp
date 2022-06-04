@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MyChatApp</string>
+    <string name="app_name">Instant Messaging App</string>
     <string name="action_settings">Settings</string>
     <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>
@@ -14,4 +14,5 @@
     <string name="title_activity_contacts">ContactsActivity</string>
     <string name="title_activity_chat2">ChatActivity2</string>
     <string name="title_activity_select_contact">SelectContact</string>
+    <string name="ipAddress">172.31.239.235</string>
 </resources>

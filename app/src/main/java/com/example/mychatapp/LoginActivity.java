@@ -1,12 +1,14 @@
 package com.example.mychatapp;
 
 import android.content.Intent;
+import android.net.wifi.WifiManager;
 import android.os.AsyncTask;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.navigation.ui.AppBarConfiguration;
 
+import android.text.format.Formatter;
 import android.util.Log;
 import android.view.Menu;
 import android.view.View;
@@ -26,15 +28,12 @@ import java.net.InetAddress;
 import javax.net.ssl.HostnameVerifier;
 import javax.net.ssl.SSLSession;
 
-import Classes.Session;
 import Classes.User;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private AppBarConfiguration appBarConfiguration;
     Button btnLogin, btnRegister;
     EditText etPhone, etPwd;
-    static UserDatabaseHelper dbInstance;
     boolean taskResult=false;
     User user;
     private AbstractXMPPConnection mConnection;
@@ -60,21 +59,6 @@ public class LoginActivity extends AppCompatActivity {
 
     }
 
-    @Override
-    protected void onStart() {
-        super.onStart();
-        Session session=new Session(LoginActivity.this,user);
-        user=session.getSession();
-
-        if(user!=null)
-        {
-            //move to contacts activity
-            Intent intent = new Intent(LoginActivity.this, AddContactsActivity.class);
-            intent.putExtra("user",user);
-            startActivity(intent);
-        }
-    }
-
     private void setUser()
     {
         user = new User();
@@ -87,7 +71,6 @@ public class LoginActivity extends AppCompatActivity {
         etPwd = (EditText) findViewById(R.id.etPwd);
         btnLogin = (Button) findViewById(R.id.btnLogin);
         btnRegister = (Button) findViewById(R.id.btnRegister);
-        dbInstance = new UserDatabaseHelper(this);
 
     }
 
@@ -98,18 +81,18 @@ public class LoginActivity extends AppCompatActivity {
         return true;
     }
 
-    public void login() {
+    private void login() {
 
         try {
             LoginCheck obj = new LoginCheck();
             obj.execute("");
 
         } catch (Exception e) {
-            Log.e("MyDB", "login error", e);
+            Log.e("", "login error", e);
         }
     }
 
-    public void register() {
+    private void register() {
         Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
         startActivity(intent);
     }
@@ -120,7 +103,8 @@ public class LoginActivity extends AppCompatActivity {
         protected String doInBackground(String... params) {
 
             try {
-                InetAddress addr = InetAddress.getByName("192.168.1.11");
+
+                InetAddress addr = InetAddress.getByName(getString(R.string.ipAddress));
 
                 HostnameVerifier verifier = new HostnameVerifier() {
                     @Override
@@ -131,7 +115,7 @@ public class LoginActivity extends AppCompatActivity {
                 DomainBareJid serviceName = JidCreate.domainBareFrom("host.docker.internal");
 
                 XMPPTCPConnectionConfiguration config = XMPPTCPConnectionConfiguration.builder()
-                        .setUsernameAndPassword(user.getPhone(),user.getPassword())
+                        .setUsernameAndPassword(user.getPhone(), user.getPassword())
                         .setPort(5222)
                         .setSecurityMode(ConnectionConfiguration.SecurityMode.disabled)
                         .setXmppDomain(serviceName)
@@ -143,7 +127,7 @@ public class LoginActivity extends AppCompatActivity {
                 mConnection.connect();
                 mConnection.login();
                 if (mConnection.isConnected() && mConnection.isAuthenticated()) {
-                        Log.w("", "connection done");
+                        Log.i("", "connection established");
                         taskResult= true;
                 }
                 mConnection.disconnect();
@@ -155,24 +139,19 @@ public class LoginActivity extends AppCompatActivity {
 
         }
         @Override
-        protected void onPostExecute(String aVoid) {
+        protected void onPostExecute(String str) {
             if(taskResult)
             {
-                user = dbInstance.loginCheck(user);
-                if (user != null) {
-                    Session session=new Session(LoginActivity.this, user);
-                    session.saveSession(user);
 
                     //move to contacts activity
-                    Intent intent = new Intent(LoginActivity.this, SelectContactActivity.class);
+                    Intent intent = new Intent(LoginActivity.this, SelecttContactActivity.class);
                     intent.putExtra("user",user);
                     startActivity(intent);
-                } else {
-                    Toast.makeText(getApplicationContext(), "login failed", Toast.LENGTH_LONG).show();
                 }
+            else {
+                Toast.makeText(getApplicationContext(), "Login failed", Toast.LENGTH_LONG).show();
+            }
             }
         }
-
-    }
 
 }

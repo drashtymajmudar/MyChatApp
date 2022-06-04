@@ -1,6 +1,8 @@
 package com.example.mychatapp;
 
+import android.content.Intent;
 import android.net.wifi.WifiManager;
+import android.os.AsyncTask;
 import android.os.Bundle;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -43,6 +45,8 @@ import java.util.Formatter;
 
 import Classes.Adapter;
 import Classes.MessagesData;
+import Classes.User;
+
 import android.net.wifi.WifiManager;
 import android.content.Context;
 import android.widget.Toast;
@@ -59,15 +63,13 @@ public class ChatActivity extends AppCompatActivity {
     private AbstractXMPPConnection mConnection;
     private EditText sendMessageEt;
     private Button sendBtn;
-    private ChatDatabaseHelper dbInstance;
-
+    User user, contactUser;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
         setReferences();
-
         mAdapter = new Adapter(mMessagesData);
         adapterObserver=new RecyclerView.AdapterDataObserver() {
             @Override
@@ -77,35 +79,31 @@ public class ChatActivity extends AppCompatActivity {
             }
         };
         mAdapter.registerAdapterDataObserver(adapterObserver);
-
         LinearLayoutManager manager = new LinearLayoutManager(this);
         DividerItemDecoration decoration = new DividerItemDecoration(this,manager.getOrientation());
         mRecyclerView.addItemDecoration(decoration);
         mRecyclerView.setLayoutManager(manager);
         mRecyclerView.setAdapter(mAdapter);
         setConnection();
-
         sendBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
                 String messageSend = sendMessageEt.getText().toString();
+                sendMessageEt.setText("");
                 if(messageSend.length() > 0 ){
-
-                    sendMessage(messageSend,"edward@host.docker.internal");
+                    sendMessage(messageSend,contactUser.getPhone()+"@host.docker.internal");
                 }
             }
         });
 
     }
-
     private void setReferences() {
-        mRecyclerView = findViewById(R.id.recView);
-        sendMessageEt = findViewById(R.id.etMsg);
-        sendBtn = findViewById(R.id.btnSend);
-        dbInstance = new ChatDatabaseHelper(this);
+        mRecyclerView=(RecyclerView) findViewById(R.id.recView);
+        sendMessageEt=(EditText) findViewById(R.id.etMsg);
+        sendBtn=(Button) findViewById(R.id.btnSend);
+        user=(User)getIntent().getSerializableExtra("user");
+        contactUser=(User)getIntent().getSerializableExtra("contactUser");
     }
-
-
     private void sendMessage(String messageSend, String entityBareId) {
 
         EntityBareJid jid = null;
@@ -126,8 +124,9 @@ public class ChatActivity extends AppCompatActivity {
                 chat.send(newMessage);
                 MessagesData data = new MessagesData("You:",messageSend);
                 mMessagesData.add(data);
-                saveData(data);
                 mAdapter.notifyDataSetChanged();
+                ChatCreation cc = new ChatCreation(data);
+                cc.execute("");
             } catch (SmackException.NotConnectedException e) {
                 e.printStackTrace();
             } catch (InterruptedException e) {
@@ -135,14 +134,13 @@ public class ChatActivity extends AppCompatActivity {
             }
         }
     }
-
     private void setConnection(){
                 new Thread(){
             @Override
             public void run() {
                 InetAddress addr = null;
                 try {
-                    addr = InetAddress.getByName("192.168.1.11");
+                    addr = InetAddress.getByName(getString(R.string.ipAddress));
                 } catch (UnknownHostException e) {
                     e.printStackTrace();
                 }
@@ -159,8 +157,7 @@ public class ChatActivity extends AppCompatActivity {
                     e.printStackTrace();
                 }
                 XMPPTCPConnectionConfiguration config = XMPPTCPConnectionConfiguration.builder()
-
-                        .setUsernameAndPassword("admin","admin")
+                        .setUsernameAndPassword(user.getPhone(),user.getPassword())
                         .setPort(5222)
                         .setSecurityMode(ConnectionConfiguration.SecurityMode.disabled)
                         .setXmppDomain(serviceName)
@@ -176,15 +173,13 @@ public class ChatActivity extends AppCompatActivity {
 
                     if(mConnection.isAuthenticated() && mConnection.isConnected()){
 
-                        Log.e("TAG", "run: auth done and connected successfully" );
+                        Log.e("", "run: auth done and connected successfully" );
                         ChatManager chatManager = ChatManager.getInstanceFor(mConnection);
                         chatManager.addListener(new IncomingChatMessageListener() {
                             @Override
                             public void newIncomingMessage(EntityBareJid from, Message message, Chat chat) {
                                 MessagesData data = new MessagesData(from.toString()+":",message.getBody().toString());
                                 mMessagesData.add(data);
-                                //Classes.Message msg = new Classes.Message(from.toString(),,)
-                                //saveData();
 
                                 runOnUiThread(new Runnable() {
                                     @Override
@@ -209,19 +204,60 @@ public class ChatActivity extends AppCompatActivity {
         } .start();
 
     }
-
-    private void saveData(MessagesData data) {
-        boolean result = dbInstance.insertData(data);
-        if (result) {
-            Toast.makeText(this, "saved", Toast.LENGTH_LONG).show();
-        } else {
-            Toast.makeText(this, "not saved", Toast.LENGTH_LONG).show();
-        }
-    }
-
     @Override
     protected void onStop() {
         super.onStop();
         mConnection.disconnect();
+
     }
+     class ChatCreation extends AsyncTask<String, String, String> {
+
+        MessagesData msg;
+
+         public ChatCreation(MessagesData msgData) {
+             super();
+             msg=msgData;
+         }
+
+         @Override
+        protected String doInBackground(String... params) {
+
+            try {
+                InetAddress addr = InetAddress.getByName(getString(R.string.ipAddress));
+
+                HostnameVerifier verifier = new HostnameVerifier() {
+                    @Override
+                    public boolean verify(String hostname, SSLSession session) {
+                        return false;
+                    }
+                };
+                DomainBareJid serviceName = JidCreate.domainBareFrom("host.docker.internal");
+
+                XMPPTCPConnectionConfiguration config = XMPPTCPConnectionConfiguration.builder()
+                        .setUsernameAndPassword(user.getPhone(), user.getPassword())
+                        .setPort(5222)
+                        .setSecurityMode(ConnectionConfiguration.SecurityMode.disabled)
+                        .setXmppDomain(serviceName)
+                        .setHostnameVerifier(verifier)
+                        .setHostAddress(addr)
+                        .build();
+
+                if (!mConnection.isConnected() && !mConnection.isAuthenticated()) {
+                    mConnection = new XMPPTCPConnection(config);
+                    mConnection.connect();
+                    mConnection.login();
+                    Log.i("", "connection established");
+                }
+
+            } catch (Exception e) {
+
+                Log.e("Exception", e.toString());
+            }
+            return "";
+
+        }
+
+
+    }
+
 }

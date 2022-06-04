@@ -5,6 +5,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <application
         android:allowBackup="true"
@@ -17,25 +18,24 @@
         android:theme="@style/Theme.MyChatApp"
         tools:targetApi="31">
         <activity
+            android:name=".SelecttContactActivity"
+            android:exported="false" />
+        <activity
             android:name=".AddContactsActivity"
             android:exported="false"
-            android:label="@string/title_activity_contacts"
-            android:theme="@style/Theme.MyChatApp.NoActionBar" />
+            android:label="@string/title_activity_contacts" />
         <activity
             android:name=".ChatActivity"
             android:exported="false"
-            android:label="@string/title_activity_chat"
-            android:theme="@style/Theme.MyChatApp.NoActionBar" />
+            android:label="@string/title_activity_chat" />
         <activity
             android:name=".RegisterActivity"
             android:exported="false"
-            android:label="@string/title_activity_register"
-            android:theme="@style/Theme.MyChatApp.NoActionBar" />
+            android:label="@string/title_activity_register" />
         <activity
             android:name=".LoginActivity"
             android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/Theme.MyChatApp.NoActionBar">
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
