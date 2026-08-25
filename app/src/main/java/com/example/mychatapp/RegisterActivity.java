@@ -49,6 +49,7 @@ public class RegisterActivity extends AppCompatActivity {
                 setUser();
                 UserCreation obj = new UserCreation();
                 obj.execute();
+                Toast.makeText(getApplicationContext(),"saved!",Toast.LENGTH_LONG);
             }
         });
     }
@@ -131,7 +132,7 @@ public class RegisterActivity extends AppCompatActivity {
                 }
                 mConnection.disconnect();
             } catch (Exception e) {
-                Log.w("app", e.toString());
+                Log.w("connect error", e.toString());
             }
 
             return "";
